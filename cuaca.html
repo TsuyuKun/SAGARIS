@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Prakiraan Cuaca Harian - SAGARIS</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    main.content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+      background: #f8fafc;
+      overflow-y: auto;
+      height: calc(100vh - 70px);
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .day-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      padding: 16px;
+    }
+
+    .desa-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .desa-name {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 15px;
+    }
+
+    .desa-sub {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .period-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    .wx-icon img {
+      width: 32px;
+      height: 32px;
+    }
+
+    .wx-info {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #1e293b;
+    }
+
+    .wx-info strong {
+      color: #0f172a;
+    }
+
+    .loading {
+      font-size: 13px;
+      color: #64748b;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon">SG</div>
+          <span>SAGARIS</span>
+        </div>
+        <nav class="nav-section" id="sidebarNav">
+          <div class="nav-item" data-page="dashboard">
+            <div class="icon">🏠</div>
+            <span>Dasbor</span>
+          </div>
+          <div class="nav-item" data-page="lahan">
+            <div class="icon">🌱</div>
+            <span>Kesesuaian Lahan</span>
+          </div>
+          <div class="nav-item" data-page="intervensi">
+            <div class="icon">🧪</div>
+            <span>Kebutuhan Intervensi</span>
+          </div>
+          <div class="nav-item" data-page="risiko">
+            <div class="icon">⚠️</div>
+            <span>Risiko Musiman</span>
+          </div>
+          <div class="nav-item active" data-page="weather-daily">
+            <div class="icon">🌦</div>
+            <span>Prakiraan Cuaca Harian</span>
+          </div>
+          <div class="nav-item" data-page="supplydemand">
+            <div class="icon">📦</div>
+            <span>Produksi &amp; Permintaan</span>
+          </div>
+          <div class="nav-item" data-page="laporan">
+            <div class="icon">📄</div>
+            <span>Laporan / Ekspor</span>
+          </div>
+          <div class="nav-item" data-page="admin">
+            <div class="icon">📝 </div>
+            <span>Buat Laporan</span>
+          </div>
+        </nav>
+        <div class="sidebar-footer">v0.1 • mode kabupaten</div>
+      </aside>
+
+  <div class="main-wrap">
+    <header class="header">
+      <div class="header-left">
+        <div class="region-select"><span>Tulungagung</span></div>
+      </div>
+      <div class="header-right">
+        <div class="user-chip">
+          <div class="user-avatar">VN</div>
+          <div>
+            <div class="user-role">Admin</div>
+            <div class="user-scope">BMKG</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <h2 style="margin:0;">Prakiraan Cuaca Harian</h2>
+      <p style="font-size:13px;color:#64748b;margin:0 0 12px;">
+        Berikut prakiraan cuaca untuk beberapa desa di Kabupaten Tulungagung.
+      </p>
+
+      <div id="weatherContainer" class="days-grid">
+        <div class="loading">Memuat data prakiraan cuaca dari BMKG...</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const desaList = [
+      { nama: "Kalidawir", adm4: "35.04.14.2004" },
+      { nama: "Ngunut", adm4: "35.04.11.2011" },
+      { nama: "Boyolangu", adm4: "35.04.02.2004" },
+    ];
+
+    const container = document.getElementById("weatherContainer");
+
+    async function getForecast(adm4) {
+      const url = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${adm4}`;
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        return json.data?.[0]?.cuaca?.flat() || [];
+      } catch (e) {
+        console.warn("Gagal ambil data:", e);
+        return [];
+      }
+    }
+
+    function getPeriodLabel(h) {
+      if (h >= 6 && h < 12) return "Pagi";
+      if (h >= 12 && h < 18) return "Siang";
+      if (h >= 18) return "Malam";
+      return "Dinihari";
+    }
+
+    async function loadAllWeather() {
+      container.innerHTML = "<div class='loading'>Mengambil data prakiraan dari BMKG...</div>";
+      let html = "";
+
+      for (const desa of desaList) {
+        const data = await getForecast(desa.adm4);
+        if (!data.length) {
+          html += `
+            <div class="day-card">
+              <div class="desa-header">
+                <div>
+                  <div class="desa-name">${desa.nama}</div>
+                  <div class="desa-sub">Data tidak tersedia</div>
+                </div>
+              </div>
+            </div>`;
+          continue;
+        }
+
+        // Ambil entri pertama tiap periode (Pagi, Siang, Malam)
+        const grouped = {};
+        data.forEach((d) => {
+          const date = new Date(d.local_datetime);
+          const period = getPeriodLabel(date.getHours());
+          if (!grouped[period]) grouped[period] = d;
+        });
+
+        html += `
+          <div class="day-card">
+            <div class="desa-header">
+              <div>
+                <div class="desa-name">${desa.nama}</div>
+                <div class="desa-sub">${data[0]?.lokasi?.kecamatan || "Tulungagung"}</div>
+              </div>
+            </div>
+            ${Object.entries(grouped).map(([p, d]) => `
+              <div class="period-box">
+                <div class="wx-icon"><img src="${d.image}" alt=""></div>
+                <div class="wx-info">
+                  <strong>${p}</strong><br>
+                  ${d.weather_desc}<br>
+                  Suhu: ${d.t}°C · RH: ${d.hu}%<br>
+                  Angin: ${d.wd} ${d.ws} m/s
+                </div>
+              </div>
+            `).join("")}
+          </div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    loadAllWeather();
+  </script>
+</body>
+</html>

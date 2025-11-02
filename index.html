@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dasbor SAGARIS</title>
+
+  <!-- stylesheet utama -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Leaflet CSS CDN -->
+   <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">SG</div>
+      <span>SAGARIS</span>
+    </div>
+    <nav class="nav-section" id="sidebarNav">
+      <div class="nav-item active" data-page="dashboard">
+        <div class="icon">🏠</div>
+        <span>Dasbor</span>
+      </div>
+      <div class="nav-item" data-page="lahan">
+        <div class="icon">🌱</div>
+        <span>Kesesuaian Lahan</span>
+      </div>
+      <div class="nav-item" data-page="intervensi">
+        <div class="icon">🧪</div>
+        <span>Kebutuhan Intervensi</span>
+      </div>
+      <div class="nav-item" data-page="risiko">
+        <div class="icon">⚠️</div>
+        <span>Risiko Musiman</span>
+      </div>
+      <div class="nav-item" data-page="weather-daily">
+        <div class="icon">🌦</div>
+        <span>Prakiraan Cuaca Harian</span>
+      </div>
+      <div class="nav-item" data-page="supplydemand">
+        <div class="icon">📦</div>
+        <span>Produksi &amp; Permintaan</span>
+      </div>
+      <div class="nav-item" data-page="laporan">
+        <div class="icon">📄</div>
+        <span>Laporan / Ekspor</span>
+      </div>
+      <div class="nav-item" data-page="admin">
+        <div class="icon">📝 </div>
+        <span>Buat Laporan</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">v0.1 • mode kabupaten</div>
+  </aside>
+
+  <!-- MAIN WRAPPER -->
+  <main class="main-wrap">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="region-select" id="regionSelect">
+          <span id="regionName">Tulungagung</span>
+          <span>▾</span>
+        </div>
+        <div class="season-label">
+          Musim Tanam: November 2025 – Januari 2026
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="alert-bell" id="alertBell">
+          🔔
+          <div class="alert-badge" id="alertCount">3</div>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar">DK</div>
+          <div>
+            <div class="user-role">Kelompok Tani Suka Maju</div>
+            <div class="user-scope">Kelompok Tani • Kabupaten Tulungagung</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <section class="content">
+      <!-- KOLOM KIRI (KONTEN UTAMA) -->
+      <section class="left-col">
+        <!-- KPI -->
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>Luas Lahan Sesuai</div>
+              <div class="kpi-icon">🗺</div>
+            </div>
+            <div class="kpi-value">2.340 ha</div>
+            <div class="kpi-sub">+4% dibanding musim lalu</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>Lahan Perlu Perbaikan</div>
+              <div class="kpi-icon">🧪</div>
+            </div>
+            <div class="kpi-value">615 ha</div>
+            <div class="kpi-sub">Zona Prioritas Tinggi</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>Prakiraan Panen<br />60 hari ke depan</div>
+              <div class="kpi-icon">🌾</div>
+            </div>
+            <div class="kpi-value">128 ton</div>
+            <div class="kpi-sub">Setara karbohidrat</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>Ketersediaan Terhadap Permintaan MBG</div>
+              <div class="kpi-icon">🏫</div>
+            </div>
+            <div class="kpi-value">82%</div>
+            <div class="kpi-sub">Dipenuhi pasokan lokal</div>
+          </div>
+        </div>
+
+        <!-- PETA + ALERT -->
+        <div class="map-alert-row">
+          <div class="map-card">
+            <div class="card-header">
+              <div>
+                <div>Peta Kesesuaian</div>
+                <div class="card-sub">
+                  Hijau = Sesuai · Kuning = Perlu Perbaikan · Merah = Tidak Sesuai
+                </div>
+              </div>
+              <div class="card-link" id="openSuitability">
+                Buka Kesesuaian Lahan →
+              </div>
+            </div>
+
+            <!-- Kotak peta Leaflet -->
+            <div class="map-wrapper-square">
+              <div id="leafletMap" class="leaflet-square"></div>
+
+              <div class="map-overlay-legend">
+                <div class="legend-item">
+                  <div class="legend-box legend-suitable"></div>
+                  <span>Sesuai</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-box legend-fix"></div>
+                  <span>Perlu Perbaikan</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-box legend-risk"></div>
+                  <span>Risiko tinggi / Tidak Sesuai</span>
+                </div>
+              </div>
+
+              <div class="map-overlay-hint">
+                Klik desa pada peta →
+              </div>
+            </div>
+          </div>
+
+          <div class="alerts-card">
+            <!-- Header tetap -->
+            <div class="card-header">
+              <div class="card-header-title">Peringatan Prioritas</div>
+              <div class="card-header-sub">Desa dengan urgensi tertinggi</div>
+            </div>
+          
+            <!-- Bagian yang discroll -->
+            <div class="alerts-scroll">
+              <!-- Kelompok 1: PRIORITAS TINGGI / RISIKO TINGGI -->
+              <div class="alert-section-label">Prioritas tinggi</div>
+              <ul class="alert-list" id="alertList">
+                <li class="alert-item alert-item--risk alert-clickable"
+                    data-desa="Kalidawir"
+                    data-ph="4,7 (asam)"
+                    data-kelembapan="Rendah"
+                    data-banjir="Tidak ada"
+                    data-rekomendasi="Sorgum (skor 0,82); Ubi kayu (skor 0,77); Talas (skor 0,35 – pH terlalu rendah)"
+                    data-tindakan="Aplikasikan dolomit ±1,5 t/ha untuk menaikkan pH menjadi ~5,5 agar talas dapat tumbuh. Estimasi total 63 ton untuk 42 ha."
+                    data-demand="Permintaan talas Jan 2026: 14 ton; Saat ini terpenuhi: 0 ton (defisit); Alternatif: surplus ubi kayu dari Desa Pucanglaban (9 ton)."
+                    data-summary="Prioritas tinggi · 42 ha perlu rehabilitasi tanah (Kelompok Tani Suka Maju)">
+                  <div class="alert-title">Desa Kalidawir · pH Terlalu Rendah</div>
+                  <div class="alert-desc">
+                    42 ha butuh dolomit (~1,5 t/ha) sebelum tanam talas (musim hujan).
+                  </div>
+                </li>
+          
+                <li class="alert-item alert-item--risk alert-clickable"
+                    data-desa="Ngunut"
+                    data-ph="5,4 (cukup)"
+                    data-kelembapan="Sedang"
+                    data-banjir="Rendah"
+                    data-rekomendasi="Talas (butuh pasokan bibit); Ubi kayu (aman); Sorgum (skala kecil)"
+                    data-tindakan="Pastikan rantai pasok talas untuk Januari MBG. Koordinasi koperasi desa."
+                    data-demand="Kebutuhan talas MBG Januari belum terpenuhi dari prakiraan panen."
+                    data-summary="Permintaan MBG belum terpenuhi · Fokus tanam talas Januari">
+                  <div class="alert-title">Desa Ngunut · Kesenjangan Permintaan</div>
+                  <div class="alert-desc">
+                    Kebutuhan talas MBG Januari belum terpenuhi dari prakiraan panen.
+                  </div>
+                </li>
+          
+                <li class="alert-item alert-item--risk alert-clickable"
+                    data-desa="Boyolangu"
+                    data-ph="5,8 (netral sedikit asam)"
+                    data-kelembapan="Basah"
+                    data-banjir="Risiko tinggi akhir Desember"
+                    data-rekomendasi="Ubi kayu (aman); Talas (tunda tanam); Sorgum (hindari cekungan genangan)"
+                    data-tindakan="Hindari tanam talas akhir Desember; pindah ke setelah 5 Jan dan gunakan bedengan tinggi."
+                    data-demand="Jadwal tanam digeser untuk menghindari kerusakan bibit."
+                    data-summary="Risiko banjir tinggi · Penyesuaian jadwal tanam talas">
+                  <div class="alert-title">Desa Boyolangu · Risiko Banjir</div>
+                  <div class="alert-desc">
+                    Hindari tanam talas akhir Desember; pindah ke setelah 5 Januari.
+                  </div>
+                </li>
+              </ul>
+          
+              <!-- Kelompok 2: PERLU PERBAIKAN / PEMANTAUAN -->
+              <div class="alert-section-label">Perlu Perbaikan</div>
+              <ul class="alert-list">
+                <li class="alert-item alert-item--fix">
+                  <div class="alert-title">Desa Campurdarat · pH Rendah</div>
+                  <div class="alert-desc">
+                    Rekomendasi dolomit ringan (&lt;1 t/ha). Kelembapan cukup.
+                    Potensi talas bisa masuk setelah koreksi pH.
+                  </div>
+                </li>
+          
+                <li class="alert-item alert-item--fix">
+                  <div class="alert-title">Desa Rejotangan · Irigasi Kurang</div>
+                  <div class="alert-desc">
+                    Kelembapan tanah menurun.
+                    Perlu pasokan air tambahan untuk ubi kayu agar tidak turun produktivitas.
+                  </div>
+                </li>
+              </ul>
+          
+              <!-- Kelompok 3: RELATIF AMAN -->
+              <div class="alert-section-label">Relatif Aman saat ini</div>
+              <ul class="alert-list">
+                <li class="alert-item alert-item--ok">
+                  <div class="alert-title">Desa Bandung · Sesuai untuk Ubi Kayu</div>
+                  <div class="alert-desc">
+                    pH 5,6 normal; risiko banjir rendah; kelembapan stabil.
+                    Cocok untuk rotasi ubi kayu / talas skala kecil.
+                  </div>
+                </li>
+          
+                <li class="alert-item alert-item--ok">
+                  <div class="alert-title">Desa Pagerwojo · Sesuai untuk Sorgum</div>
+                  <div class="alert-desc">
+                    Drainase baik, kebutuhan pupuk moderat.
+                    Tidak ada indikasi genangan signifikan 30 hari ke depan.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>                  
+
+        <div class="supply-card">
+          <div class="card-header">
+            <div>
+              Produksi vs Permintaan
+              <div class="card-sub">Talas, Ubi Kayu, dan Sorgum</div>
+            </div>
+            <div class="card-link" id="openSupplyDemand">Lihat detail</div>
+          </div>
+          <canvas id="supplyChart"></canvas>
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-box"></div>Produksi
+            </div>
+            <div class="legend-item">
+              <div class="legend-box deficit"></div>Permintaan
+            </div>
+          </div>
+        </div>
+      </div>
+      </section>
+
+      <!-- PANEL KONTEKS KANAN -->
+      <aside class="right-col" id="contextPanel">
+
+        <!-- TAB HEADER -->
+        <div class="context-tabs">
+          <button class="tab-btn active" data-tab="info">Informasi Desa</button>
+          <button class="tab-btn" data-tab="weather">Prakiraan Cuaca</button>
+        </div>
+
+        <!-- BLOK INFORMASI DESA -->
+        <div class="context-header">
+          <div class="context-title" id="contextTitle">
+            Desa Terpilih: Kalidawir
+          </div>
+          <div class="context-sub" id="contextSummary">
+            Prioritas tinggi · 42 ha perlu rehabilitasi tanah
+          </div>
+        </div>
+
+        <div class="context-body">
+          <div class="info-block">
+            <div class="info-label">KONDISI TANAH</div>
+            <div class="info-value" id="ctxPH">Rata-rata pH 5,8 (netral sedikit asam)</div>
+            <div class="info-value" id="ctxMoist">Kelembapan: Basah</div>
+            <div class="info-value" id="ctxFlood">Tanda banjir: Risiko tinggi akhir Desember</div>
+          </div>
+        
+          <div class="info-block">
+            <div class="info-label">REKOMENDASI TANAMAN</div>
+            <div class="info-value" id="ctxRekom">
+              Ubi kayu (aman)<br />
+              <span style="color:#dc2626;font-weight:500;">Talas (tunda tanam)</span><br />
+              Sorgum (hindari cekungan genangan)
+            </div>
+          </div>
+        
+          <div class="action-block">
+            <div class="action-title">Tindakan yang disarankan</div>
+            <div class="action-desc" id="ctxAction">
+              Hindari tanam talas akhir Desember; pindah ke setelah 5 Jan dan gunakan bedengan tinggi.
+            </div>
+        
+            <div class="btn-row">
+              <button class="btn primary" id="btnExport">Kirim Notifikasi</button>
+              <button class="btn outline" id="btnFunded">Tandai Wilayah</button>
+              <button class="btn outline" id="btnNotify">Ekspor PDF</button>
+            </div>
+          </div>
+        
+          <div class="info-block">
+            <div class="info-label">KETERKAITAN DENGAN PERMINTAAN MBG</div>
+            <div class="info-value" id="ctxDemand">
+              Jadwal tanam digeser untuk menghindari kerusakan bibit.
+            </div>
+          </div>
+        </div>
+        
+
+        <!-- BLOK PRAKIRAAN CUACA (TAB 2) -->
+        <div class="weather-body" id="weatherBody" style="display:none;">
+          <div class="info-block">
+            <div class="info-label">PRAKIRAAN CUACA (BMKG)</div>
+            <div id="weatherContent">Memuat data cuaca...</div>
+          </div>
+        </div>
+
+      </aside>
+    </section>
+  </main>
+
+  <!-- Leaflet JS CDN -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Script utama -->
+  <script src="app.js"></script>
+</body>
+</html>
